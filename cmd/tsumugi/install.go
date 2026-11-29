@@ -209,8 +209,21 @@ func installSteps(dry bool, fs []file, cmds [][]string, note string) error {
 		if note != "" {
 			fmt.Println(note)
 		}
+		if h := channelHint(channelOn()); h != "" {
+			fmt.Println(h)
+		}
 	}
 	return nil
+}
+
+// チャネルが入っていなければ、準備の案内を返す。★チャネルが無いと、定時・届けのたびに動いているセッションを
+// 止めて --resume で渡す（2026-11-29 Mac の yumeyume-main の実測: 統括が定時と届けのたびに killed → claimed-spare）。
+func channelHint(on bool) string {
+	if on {
+		return ""
+	}
+	return "★チャネルが入っていません。このままだと、定時・届けのたびに動いているセッションを止めて起こし直して渡します。" +
+		"止めずに渡すには tsumugi チャネル準備 を流し（足りないものと打つものが出ます）、紡.json に \"チャネル\": true を足してください"
 }
 
 func uninstallSteps(dry bool, fs []file, before, after [][]string) error {

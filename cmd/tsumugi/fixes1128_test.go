@@ -52,3 +52,13 @@ func TestMacLocalNetworkHint(t *testing.T) {
 		t.Fatalf("別の失敗で出した: %q", h)
 	}
 }
+
+// install のあと、チャネルが入っていなければ準備を案内する（入っていれば何も出さない）。
+func TestChannelHint(t *testing.T) {
+	if h := channelHint(false); !strings.Contains(h, "tsumugi チャネル準備") {
+		t.Fatalf("チャネルが無いのに案内していない: %q", h)
+	}
+	if h := channelHint(true); h != "" {
+		t.Fatalf("チャネルがあるのに案内した: %q", h)
+	}
+}
