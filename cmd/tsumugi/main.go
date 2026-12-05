@@ -160,6 +160,9 @@ func cmdStatus() error {
 		fmt.Printf("所属がまだありません（%s/<所属>/%s を置くと出ます）\n\n", root, configFile)
 	}
 	printStatus(os.Stdout, compare(affs, as))
+	if g, err := loadGlobal(root); err == nil {
+		fmt.Println(updateStatusLine(g, loadHomeState(root)))
+	}
 	return nil
 }
 

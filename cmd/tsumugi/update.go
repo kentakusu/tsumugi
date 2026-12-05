@@ -63,6 +63,24 @@ func saveHomeState(root string, h homeState) error {
 	return os.Rename(p+".tmp", p)
 }
 
+// status に出す 1 行。★「更新」の欄が無い機は、自動の更新が一度も走らないまま黙っている
+// （2026-12-06 yumeyume-main の Mac: 11/29 に手で流したきり 1 週間、誰も気づかなかった）。
+// 欄が無いのは既定の形なので run では鳴らさず、status を見た人に見える場所に出す。
+func updateStatusLine(g globalConfig, h homeState) string {
+	last := "記録なし"
+	if h.LastUpdate != "" {
+		if t, err := time.Parse(time.RFC3339, h.LastUpdate); err == nil {
+			last = t.Local().Format("2006-01-02 15:04") + " の回"
+		} else {
+			last = h.LastUpdate
+		}
+	}
+	if g.Update == nil || g.Update.Cron == "" {
+		return fmt.Sprintf("自己更新: %s に「更新」の「いつ」が無いので、自動では更新しません（手で流すなら tsumugi 更新・最後に自動で始めた回: %s）", globalFile, last)
+	}
+	return fmt.Sprintf("自己更新: 「%s」に流す（最後に自動で始めた回: %s）", g.Update.Cron, last)
+}
+
 // run から: 時刻が来ていれば更新する。
 func maybeUpdate(w io.Writer, root string, g globalConfig, now time.Time, dry bool) {
 	u := g.Update
