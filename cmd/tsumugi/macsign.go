@@ -12,6 +12,8 @@ package main
 // identifier "io.github.kentakusu.tsumugi" and certificate leaf = H"…" になり、中身が変わっても同じになる
 // （2026-12-05 yumeyume-main が Mac mini で実測。紡の開発側（Windows）では確かめていない）。
 // 紡は、ログインのキーチェーンに macSignIdentity の名前の鍵があればそれで署名し、無ければ ad-hoc のまま署名する。
+// ★それでも launchd から流す紡は no route to host のままだった（同日 yumeyume-main の実測・付属の /usr/bin/nc だけ通った）。
+// 確実なのは、launchd のソケットの口で 127.0.0.1 を LAN の結へ中継し、紡は 127.0.0.1 へつなぐ形（README の macOS の節）。
 
 import (
 	"context"
@@ -102,6 +104,8 @@ func macLocalNetworkHint(goos string, err error) string {
 		return ""
 	}
 	return "\n★macOS で no route to host なら、「ローカルネットワーク」の許可が無い見込みです。" +
+		"確実なのは、launchd のソケットの口（127.0.0.1 で受けて /usr/bin/nc で LAN の結へ渡す）を置き、紡.json の結の宛先を 127.0.0.1 にすることです（許可が要らない・README の macOS の節）。" +
+		"直接つなぐなら、" +
 		"紡の実行ファイルの署名の識別子が " + macSignID + " か確かめ（codesign -dv ~/.local/bin/tsumugi）、" +
 		"違えば tsumugi install をやり直して署名し直してください（鍵「" + macSignIdentity() + "」があればそれで、無ければ ad-hoc で署名します）。" +
 		"一度も許可していなければ、システム設定 → プライバシーとセキュリティ → ローカルネットワーク で許可します（README の macOS の節）"

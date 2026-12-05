@@ -243,11 +243,19 @@ Claude Code は、初めて開くフォルダで「このフォルダを信頼�
 macOS は「ローカルネットワーク」の許可が無いと、LAN の相手へのつなぎを `connect: no route to host` で断ります。
 許可は実行ファイルの署名に付きますが、Go が作る実行ファイルの識別子は `a.out` で、そのままでは確認の画面も出ず、許可できません。
 
+★**確実なのは、許可に頼らない中継の口です。** 署名と許可だけでは、launchd から動かす紡が届かないことがある
+（2026-12-05 yumeyume-main が Mac mini で実測: 鍵で署名し許可を押しても、launchd から流す紡は no route to host のまま。
+ad-hoc に戻しても、.app からでも、python からでも駄目で、macOS 付属の `/usr/bin/nc` だけは通った）。
+launchd のソケットの口（`127.0.0.1:1795x` で受け、inetd 形式で `/usr/bin/nc <結の機の LAN の IP> <port>` へ渡す LaunchAgent）を置き、
+紡.json の結の層の宛先を `127.0.0.1:1795x` にすると、紡は LAN へ直接つながないので許可が要りません（同日 yumeyume-main・鈴木さんが確かめた）。
+下の署名の話は、中継を置かずに直接つなぐときのものです。
+
 - 紡は `tsumugi install` と自己更新（`tsumugi 更新 紡`）のたびに、識別子 `io.github.kentakusu.tsumugi` で署名し直します。
 - ★ログインのキーチェーンに署名の鍵 `tsumugi-local-sign`（`TSUMUGI_MAC_SIGN_IDENTITY` で名前を替えられる）があれば、その鍵で署名します。
   無ければ ad-hoc（`codesign -s -`）で署名し、そう知らせます。
-  ad-hoc では許可が中身のハッシュ（cdhash）に付くので、**更新のたびに許可を聞き直されます**。鍵で署名すると、許可は識別子と鍵に付き、
-  更新しても消えません（2026-12-05 yumeyume-main が Mac mini で実測。紡の開発側では確かめていない）。
+  ad-hoc では署名の要件（designated requirement）が中身のハッシュ（cdhash）になり、更新のたびに macOS からは別のアプリに見えます。
+  鍵で署名すると要件が識別子と鍵になり、更新しても変わりません（2026-12-05 yumeyume-main が Mac mini で実測。紡の開発側では確かめていない）。
+  ★ただし、要件が変わらなくても launchd から流す紡が届くとは限りません（上の中継の口を使う）。
 - 鍵の作り方: キーチェーンアクセスの「証明書アシスタント → 証明書を作成」で、名前 `tsumugi-local-sign`・種類「コード署名」の自己署名の証明書を作ります。
   信頼の設定は要りません（`security find-identity -p codesigning` に `CSSMERR_TP_NOT_TRUSTED` と出ても codesign は通ります）。
   作ったあと `tsumugi install` をやり直すと、その鍵で署名し直します。
