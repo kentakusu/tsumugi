@@ -868,6 +868,7 @@ const testHelperEnv = "TSUMUGI_TEST_HELPER"
 func TestMain(m *testing.M) {
 	// この機の本物の daemon.log を読まない（立ち上がった直後だと試験の結果が揺れる）。読み方は TestReadDaemonStartedAt
 	daemonStartedAt = func() (time.Time, bool) { return time.Time{}, false }
+	lowMemRetired = func() map[string]time.Time { return nil } // 同じく。読み方は TestParseLowMemRetired
 	// この機の本物の手元（紡.json のチャネルなど）を読まない。手元を使う試験は自分で TSUMUGI_HOME を決める
 	tmpHome := ""
 	if os.Getenv(testHelperEnv) == "" {

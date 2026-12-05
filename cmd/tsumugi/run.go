@@ -314,9 +314,11 @@ func reconcile(w io.Writer, affs []affiliation, dry bool) error {
 			return err
 		}
 	}
-	acts := skipResumed(plan(affs, states, all))
+	acts, held := holdLowMemory(w, skipResumed(plan(affs, states, all)), states, time.Now())
 	if len(acts) == 0 {
-		fmt.Fprintln(w, "揃っています。")
+		if held == 0 {
+			fmt.Fprintln(w, "揃っています。")
+		}
 		watch(w, affs, states, all, time.Now(), dry)
 		if dry {
 			return nil
