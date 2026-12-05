@@ -164,8 +164,9 @@ func cmdInstall(dry, remove bool) error {
 			return uninstallSteps(dry, []file{f}, [][]string{{"launchctl", "bootout", target + "/" + launchdLabel}}, nil)
 		}
 		return installSteps(dry, []file{f}, [][]string{
-			// 決まった識別子で署名する（macsign.go。しないとローカルネットワークの許可が出せない）
-			{"codesign", "-f", "-s", "-", "--identifier", macSignID, e.Exe},
+			// 決まった識別子で署名する（macsign.go。しないとローカルネットワークの許可が出せない）。
+			// キーチェーンに鍵があればその鍵で（更新しても許可が消えない）、無ければ ad-hoc で
+			macInstallSignArgs(e.Exe),
 			{"launchctl", "bootout", target + "/" + launchdLabel}, // 入れ直しのため。初回は失敗してよい
 			{"launchctl", "bootstrap", target, f.Path},
 		}, "LAN の結につなぐなら、一度だけ「ローカルネットワーク」の許可が要ります（README の macOS の節）")

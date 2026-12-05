@@ -241,14 +241,23 @@ Claude Code は、初めて開くフォルダで「このフォルダを信頼�
 ### macOS で LAN の結につなぐ
 
 macOS は「ローカルネットワーク」の許可が無いと、LAN の相手へのつなぎを `connect: no route to host` で断ります。
-許可は実行ファイルの署名の識別子に付きますが、Go が作る実行ファイルの識別子は `a.out` で、そのままでは確認の画面も出ず、許可できません。
+許可は実行ファイルの署名に付きますが、Go が作る実行ファイルの識別子は `a.out` で、そのままでは確認の画面も出ず、許可できません。
 
-- 紡は `tsumugi install` と自己更新（`tsumugi 更新 紡`）のたびに、`codesign -f -s - --identifier io.github.kentakusu.tsumugi` で署名し直します。
-  識別子が同じなら、一度許可すれば以後は押し直しが要りません（2026-11-28 Mac mini で実測）。
+- 紡は `tsumugi install` と自己更新（`tsumugi 更新 紡`）のたびに、識別子 `io.github.kentakusu.tsumugi` で署名し直します。
+- ★ログインのキーチェーンに署名の鍵 `tsumugi-local-sign`（`TSUMUGI_MAC_SIGN_IDENTITY` で名前を替えられる）があれば、その鍵で署名します。
+  無ければ ad-hoc（`codesign -s -`）で署名し、そう知らせます。
+  ad-hoc では許可が中身のハッシュ（cdhash）に付くので、**更新のたびに許可を聞き直されます**。鍵で署名すると、許可は識別子と鍵に付き、
+  更新しても消えません（2026-12-05 yumeyume-main が Mac mini で実測。紡の開発側では確かめていない）。
+- 鍵の作り方: キーチェーンアクセスの「証明書アシスタント → 証明書を作成」で、名前 `tsumugi-local-sign`・種類「コード署名」の自己署名の証明書を作ります。
+  信頼の設定は要りません（`security find-identity -p codesigning` に `CSSMERR_TP_NOT_TRUSTED` と出ても codesign は通ります）。
+  作ったあと `tsumugi install` をやり直すと、その鍵で署名し直します。
+  ★無人の自己更新で鍵を使うので、初めて codesign が鍵を使うときに出る許可の画面では「常に許可」を押します。
+  押していないと自己更新の署名が待たされ、60 秒で諦めて ad-hoc で署名します（許可は聞き直しになる）。
 - ★一度だけ、人が許可を押す必要があります。システム設定 → プライバシーとセキュリティ → ローカルネットワーク に紡が出ていれば許可します。
   出ていなければ、同じ識別子の .app（Info.plist に `CFBundleIdentifier` と `NSLocalNetworkUsageDescription`）の中の実行ファイルを
   launchd から起こして LAN へつなぐと、確認の画面が出ます（手順の詳しいものは yumeyume-main の記録）。
 - 署名の確かめ: `codesign -dv ~/.local/bin/tsumugi` の Identifier が `io.github.kentakusu.tsumugi` か。
+  鍵で署名できていれば `codesign -d -r- ~/.local/bin/tsumugi` が `certificate leaf = H"…"` を含む（ad-hoc なら `cdhash`）。
 
 ### クラウドのセッション
 
