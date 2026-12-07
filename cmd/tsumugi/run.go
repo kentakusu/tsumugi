@@ -219,6 +219,9 @@ func reconcile(w io.Writer, affs []affiliation, dry bool) error {
 	if machineUnpinnedOnWSL() {
 		fmt.Fprintf(w, "★WSL の上ですが、紡.json に「マシン」がありません。いまの名前は %q です（自動で動くときは WSL_DISTRO_NAME が無く、名前が変わることがあります）\n", thisMachine())
 	}
+	if s := channelPolicyWarning(); s != "" {
+		fmt.Fprintln(w, s)
+	}
 	states := map[string]affState{}
 	for _, af := range affs {
 		st, err := loadState(af)
@@ -622,13 +625,43 @@ func waitStopped(name string, d time.Duration) bool {
 }
 
 // 紡.json の「チャネル」。
+// ★「チャネル」が true でも、マシンの管理設定に許可が無いと Claude Code はチャネルを黙って登録しない。
+// そのまま渡すと紡は「渡した」と出し、届けは消える（2026-12-07 WSL「Yumeyume」: 定時 2 回・届け 8 通が
+// 会話に一度も入らなかった）。許可が見えないときはチャネルを使わず、止めて起こし直す渡し方（届く）に倒す。
 func channelOn() bool {
+	return channelWanted() && channelPolicyOK()
+}
+
+func channelWanted() bool {
 	root, err := homeDir()
 	if err != nil {
 		return false
 	}
 	g, err := loadGlobal(root)
 	return err == nil && g.Channel
+}
+
+// 許可の置き場: 紡の drop-in と、その上の managed-settings.json（どちらかにあればよい）。
+var channelPolicyPaths = func() []string {
+	d := managedDropIn()
+	return []string{d, filepath.Join(filepath.Dir(filepath.Dir(d)), "managed-settings.json")}
+}
+
+func channelPolicyOK() bool {
+	for _, p := range channelPolicyPaths() {
+		if policyOK(p) {
+			return true
+		}
+	}
+	return false
+}
+
+func channelPolicyWarning() string {
+	if !channelWanted() || channelPolicyOK() {
+		return ""
+	}
+	return "★紡.json の「チャネル」は true ですが、マシンの管理設定にチャネルの許可がありません（Claude Code はチャネルを黙って使わない）。" +
+		"届け・定時は、止めて起こし直す渡し方で渡します。止めずに渡すには tsumugi チャネル準備 の ★ の行を打ってください"
 }
 
 // 所属ごとの結の層の決まり（紡が起こすセッションへ渡す）。
