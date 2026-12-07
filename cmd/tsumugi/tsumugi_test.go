@@ -869,6 +869,16 @@ func TestMain(m *testing.M) {
 	// この機の本物の daemon.log を読まない（立ち上がった直後だと試験の結果が揺れる）。読み方は TestReadDaemonStartedAt
 	daemonStartedAt = func() (time.Time, bool) { return time.Time{}, false }
 	lowMemRetired = func() map[string]time.Time { return nil } // 同じく。読み方は TestParseLowMemRetired
+	// この機の本物の管理設定（チャネルの許可）を読まない。既定は「許可あり」に固定する
+	// （許可のある Windows では通り、許可の無い CI の Linux では落ちた・2026-12-07）。
+	// 許可が無いときの試験は TestChannelNeedsPolicy が自分で置き場を差し替える。
+	polFile := ""
+	if pol, err := os.CreateTemp("", "tsumugi-test-policy-*.json"); err == nil {
+		pol.WriteString(channelPolicy)
+		pol.Close()
+		polFile = pol.Name()
+		channelPolicyPaths = func() []string { return []string{polFile} }
+	}
 	// この機の本物の手元（紡.json のチャネルなど）を読まない。手元を使う試験は自分で TSUMUGI_HOME を決める
 	tmpHome := ""
 	if os.Getenv(testHelperEnv) == "" {
@@ -889,6 +899,9 @@ func TestMain(m *testing.M) {
 	code := m.Run()
 	if tmpHome != "" {
 		os.RemoveAll(tmpHome)
+	}
+	if polFile != "" {
+		os.Remove(polFile)
 	}
 	os.Exit(code)
 }
