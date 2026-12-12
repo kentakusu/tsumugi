@@ -14,7 +14,7 @@ func TestOnRestartQueuesOncePerRestart(t *testing.T) {
 	dir := t.TempDir()
 	af := affiliation{ID: "a", Path: filepath.Join(dir, "a", configFile), Sessions: []sessionSpec{
 		{Name: "roll", OnRestart: "点呼して"}, // 指示あり・前の時刻あり
-		{Name: "quiet"},                      // 指示なし（対照）
+		{Name: "quiet"}, // 指示なし（対照）
 		{Name: "fresh", OnRestart: "点呼して"}, // 指示ありだが前の時刻なし＝初めて見る（対照）
 	}}
 	os.MkdirAll(filepath.Join(dir, "a"), 0o700)
