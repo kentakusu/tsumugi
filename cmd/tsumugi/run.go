@@ -508,6 +508,7 @@ func record(w io.Writer, affs []affiliation, states map[string]affState, all []a
 					prev.moveTo(a.SessionID, "写しを引き取った")
 					retireOldID(w, old, all)
 				}
+				noteRestart(w, af, s, &prev, a, time.Now())
 				st.Sessions[s.Name] = prev
 			}
 		}

@@ -29,6 +29,8 @@ type sessionState struct {
 	// tsumugi 止める --しばらく: 印があるあいだ、run・定時・届けで起こさない（届けは溜めておく）。tsumugi a で外す。
 	Held   bool   `json:"止めておく,omitempty"`
 	HeldAt string `json:"止めた,omitempty"`
+	// 最後に見たプロセスの起きた時刻（claude agents の startedAt・ミリ秒）。変わったら起き直した（onrestart.go）。
+	StartedAt int64 `json:"起きた,omitempty"`
 }
 
 type prevSession struct {

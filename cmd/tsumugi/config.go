@@ -39,6 +39,8 @@ type sessionSpec struct {
 	Machine string `json:"マシン,omitempty"`
 	// 決まった時刻に届ける指示。
 	Schedules []scheduleSpec `json:"定時,omitempty"`
+	// 起き直したとき（プロセスが入れ替わったとき。だれが起こし直したかによらず）に届ける指示（onrestart.go）。
+	OnRestart string `json:"起き直したら,omitempty"`
 }
 
 // このマシンの名前。決め方は次の順:
