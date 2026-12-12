@@ -4,13 +4,18 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
+	"time"
 )
 
 // 起き直したら: プロセスが入れ替わったら（startedAt が変わったら）「起き直したら」を届けに 1 件積む。
 // 初めて見るとき・指示が無いとき・入れ替わっていないときは積まない。渡す前に重ねて起き直しても重ねない。
 func TestOnRestartQueuesOncePerRestart(t *testing.T) {
+	// 時刻の出し方が機の時間帯に頼らないことを、日本以外の時間帯に固定して確かめる（CI は UTC・手元は JST）
+	defer func(l *time.Location) { time.Local = l }(time.Local)
+	time.Local = time.FixedZone("UTC-5", -5*3600)
 	dir := t.TempDir()
 	af := affiliation{ID: "a", Path: filepath.Join(dir, "a", configFile), Sessions: []sessionSpec{
 		{Name: "roll", OnRestart: "点呼して"}, // 指示あり・前の時刻あり
@@ -65,7 +70,7 @@ func TestOnRestartQueuesOncePerRestart(t *testing.T) {
 	}
 	// 渡す前にもう一度起き直した: 重ねない（時刻は進める）
 	out = run(300)
-	if n := len(queuedFor("roll")); n != 1 || !strings.Contains(out, "a/roll: 起き直しました（1970-01-01 09:00:00）。「起き直したら」はまだ") {
+	if n := len(queuedFor("roll")); n != 1 || !regexp.MustCompile(`a/roll: 起き直しました（[^）]*）。「起き直したら」はまだ渡していない`).MatchString(out) {
 		t.Fatalf("まだ渡していない起き直しに重ねた: %d 件（出力 %q）", n, out)
 	}
 	if got := states["a"].Sessions["roll"].StartedAt; got != 300 {
