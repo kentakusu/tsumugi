@@ -155,8 +155,12 @@ func startArgs(af affiliation, s sessionSpec) []string {
 	// ★Remote Control（スマホ・claude.ai の一覧）にも紡の名前で出す。-n だけでは、起こし直しや macOS で
 	// 自動の名前（ホスト名-形容詞-名詞）や会話の中身から付く題になることがある（2026-11-28 yumeyume-main の
 	// Mac の実測・鈴木さん「Remote Control の名前と紡の名前が合わない」）。--remote-control <名前> は、
-	// 公式の順で最初に効く名前（code.claude.com/docs/en/remote-control.md）。保存されたフラグに入るので、
-	// claude respawn でも同じ名前で戻る。
+	// 公式の順で最初に効く名前（code.claude.com/docs/en/remote-control.md）。
+	// ★保存されたフラグ（jobs/<ID>/state.json の respawnFlags・daemon/roster.json の flagArgs）には、
+	// 名前の抜けた「--remote-control」しか残らない（空白区切りでも「=」でつないでも同じ・2.1.346 で実測）。
+	// それでも claude respawn のあと Remote Control の一覧は紡の名前のままだった（2026-12-13 Windows・
+	// 試験の 2 本を鈴木さんがスマホで確かめた）。名前は保存されたフラグとは別の所で引き継がれている。
+	// 一覧が別名になる経路はまだ分かっていない（respawn では起きなかった）。
 	args = append(args, "--remote-control", s.Name)
 	args = append(args, "--settings", string(settings), "--append-system-prompt", yuiRule+layerRule(af))
 	if s.Permission != "" {
